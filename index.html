@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Data Mahasiswa — Praktikum 4</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; color: #1a202c; min-height: 100vh; }
+    header { background: linear-gradient(135deg, #2b6cb0, #1a365d); color: white; padding: 24px 40px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+    header h1 { font-size: 1.6rem; font-weight: 700; }
+    header p  { font-size: 0.85rem; opacity: 0.75; margin-top: 4px; }
+    .container { max-width: 960px; margin: 32px auto; padding: 0 20px; }
+    .card { background: white; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); padding: 28px; margin-bottom: 24px; }
+    .card h2 { font-size: 1rem; font-weight: 600; color: #2b6cb0; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #ebf4ff; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 0.8rem; font-weight: 600; color: #4a5568; }
+    input, select { padding: 10px 14px; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 0.9rem; transition: border-color 0.2s; outline: none; }
+    input:focus, select:focus { border-color: #2b6cb0; }
+    .btn-row { display: flex; gap: 10px; margin-top: 18px; }
+    button { padding: 10px 22px; border: none; border-radius: 8px; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: opacity 0.2s, transform 0.1s; }
+    button:hover { opacity: 0.88; }
+    button:active { transform: scale(0.97); }
+    .btn-primary   { background: #2b6cb0; color: white; }
+    .btn-danger    { background: #e53e3e; color: white; }
+    .btn-warning   { background: #d69e2e; color: white; }
+    .btn-secondary { background: #e2e8f0; color: #4a5568; }
+    .btn-sm        { padding: 6px 14px; font-size: 0.78rem; }
+    #toast { position: fixed; bottom: 28px; right: 28px; padding: 12px 20px; border-radius: 10px; color: white; font-size: 0.875rem; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 999; max-width: 320px; }
+    #toast.show { opacity: 1; }
+    #toast.success { background: #276749; }
+    #toast.error   { background: #c53030; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    thead tr { background: #ebf4ff; }
+    th { text-align: left; padding: 12px 16px; font-weight: 600; color: #2b6cb0; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    td { padding: 12px 16px; border-bottom: 1px solid #f0f4f8; }
+    tr:hover td { background: #f7faff; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 0.75rem; font-weight: 600; background: #ebf4ff; color: #2b6cb0; }
+    .empty-state { text-align: center; padding: 40px; color: #a0aec0; font-size: 0.9rem; }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #ebf4ff; }
+    .section-header h2 { font-size: 1rem; font-weight: 600; color: #2b6cb0; margin: 0; padding: 0; border: none; }
+    #record-count { font-size: 0.78rem; background: #ebf4ff; color: #2b6cb0; padding: 3px 10px; border-radius: 99px; font-weight: 600; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>📋 Sistem Data Mahasiswa Fakultas Teknik</h1>
+  <p>Praktikum 4 — Application Programming Interface (API)</p>
+</header>
+<div class="container">
+  <div class="card">
+    <h2 id="form-title">➕ Tambah Mahasiswa</h2>
+    <div class="form-grid">
+      <input type="hidden" id="input-id" />
+      <div class="form-group">
+        <label>NPM</label>
+        <input type="text" id="input-npm" placeholder="Contoh: 12345678" maxlength="12"/>
+      </div>
+      <div class="form-group">
+        <label>Nama Lengkap</label>
+        <input type="text" id="input-nama" placeholder="Contoh: Budi Santoso"/>
+      </div>
+      <div class="form-group full">
+        <label>Jurusan</label>
+        <select id="input-jurusan">
+          <option value="">-- Pilih Jurusan --</option>
+          <option>Teknik Informatika</option>
+          <option>Sistem Informasi</option>
+          <option>Teknik Elektro</option>
+          <option>Teknik Sipil</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" id="btn-submit" onclick="submitForm()">Simpan</button>
+      <button class="btn-secondary" id="btn-cancel" onclick="resetForm()" style="display:none">Batal</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-header">
+      <h2>📊 Daftar Mahasiswa</h2>
+      <span id="record-count">0 data</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>NPM</th><th>Nama</th><th>Jurusan</th><th>Aksi</th></tr>
+        </thead>
+        <tbody id="table-body">
+          <tr><td colspan="5" class="empty-state">Memuat data...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+  const BASE_URL = 'http://localhost/praktikum4/api';
+  let isEditing = false;
+
+  async function loadData() {
+    const tbody = document.getElementById('table-body');
+    try {
+      const res  = await fetch(BASE_URL + '/read.php');
+      const json = await res.json();
+      if (res.ok && json.data) {
+        document.getElementById('record-count').textContent = json.total + ' data';
+        tbody.innerHTML = json.data.map((m, i) => `
+          <tr>
+            <td>${i+1}</td>
+            <td>${m.npm}</td>
+            <td>${m.nama}</td>
+            <td><span class="badge">${m.jurusan}</span></td>
+            <td>
+              <button class="btn-warning btn-sm" onclick='fillForm(${JSON.stringify(m)})'>Edit</button>
+              <button class="btn-danger btn-sm" onclick="hapus(${m.id},'${m.nama}')" style="margin-left:6px">Hapus</button>
+            </td>
+          </tr>`).join('');
+      } else {
+        document.getElementById('record-count').textContent = '0 data';
+        tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Belum ada data mahasiswa.</td></tr>';
+      }
+    } catch(e) {
+      tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Gagal menghubungi server API.</td></tr>';
+    }
+  }
+
+  async function submitForm() {
+    const id = document.getElementById('input-id').value;
+    const npm = document.getElementById('input-npm').value.trim();
+    const nama = document.getElementById('input-nama').value.trim();
+    const jurusan = document.getElementById('input-jurusan').value;
+    if (!npm || !nama || !jurusan) { showToast('Semua field wajib diisi!','error'); return; }
+    const payload = isEditing ? {id: parseInt(id), npm, nama, jurusan} : {npm, nama, jurusan};
+    const res = await fetch(BASE_URL + '/' + (isEditing ? 'update' : 'create') + '.php', {
+      method: isEditing ? 'PUT' : 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    if (res.ok && json.status === 'success') {
+      showToast(json.message, 'success'); resetForm(); loadData();
+    } else {
+      showToast(json.errors ? json.errors.join(' | ') : json.message, 'error');
+    }
+  }
+
+  function fillForm(m) {
+    isEditing = true;
+    document.getElementById('input-id').value = m.id;
+    document.getElementById('input-npm').value = m.npm;
+    document.getElementById('input-nama').value = m.nama;
+    document.getElementById('input-jurusan').value = m.jurusan;
+    document.getElementById('form-title').textContent = 'Edit Mahasiswa';
+    document.getElementById('btn-submit').textContent = 'Update';
+    document.getElementById('btn-cancel').style.display = 'inline-block';
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+
+  async function hapus(id, nama) {
+    if (!confirm('Yakin ingin menghapus "' + nama + '"?')) return;
+    const res = await fetch(BASE_URL + '/delete.php', {
+      method: 'DELETE',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({id})
+    });
+    const json = await res.json();
+    if (res.ok && json.status === 'success') { showToast(json.message, 'success'); loadData(); }
+    else showToast(json.message, 'error');
+  }
+
+  function resetForm() {
+    isEditing = false;
+    ['input-id','input-npm','input-nama'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('input-jurusan').value = '';
+    document.getElementById('form-title').textContent = 'Tambah Mahasiswa';
+    document.getElementById('btn-submit').textContent = 'Simpan';
+    document.getElementById('btn-cancel').style.display = 'none';
+  }
+
+  function showToast(msg, type) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = 'show ' + type;
+    setTimeout(() => t.className = '', 3000);
+  }
+
+  loadData();
+</script>
+</body>
+</html>
